@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Detection | AI vs Real</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --success: #3fb950;
+      --danger: #f85149;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--text) 0%, var(--text-muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg);
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.05);
+    }
+
+    .upload-zone input {
+      display: none;
+    }
+
+    .upload-zone p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .upload-zone .file-name {
+      margin-top: 0.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    select {
+      cursor: pointer;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.9rem 1.5rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 0.5rem;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .result {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result.success {
+      background: rgba(63, 185, 80, 0.1);
+      border: 1px solid rgba(63, 185, 80, 0.3);
+    }
+
+    .result.error {
+      background: rgba(248, 81, 73, 0.1);
+      border: 1px solid rgba(248, 81, 73, 0.3);
+    }
+
+    .result-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .result-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .result.success .result-value.real {
+      color: var(--success);
+    }
+
+    .result.success .result-value.fake {
+      color: var(--danger);
+    }
+
+    .confidence {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.9rem;
+    }
+
+    .footer {
+      margin-top: 1.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Voice Detection</h1>
+    <p class="subtitle">Upload audio to detect if it's AI-generated or real</p>
+
+    <form id="form">
+      <div class="form-group">
+        <label for="apiKey">API Key</label>
+        <input type="password" id="apiKey" placeholder="Enter your API key" autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label for="format">Audio Format</label>
+        <select id="format">
+          <option value="wav">WAV</option>
+          <option value="mp3">MP3</option>
+          <option value="m4a">M4A</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Audio File</label>
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept="audio/*">
+          <p>Click or drag & drop an audio file</p>
+          <p class="file-name" id="fileName"></p>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn" disabled>Detect Voice</button>
+    </form>
+
+    <div class="result" id="result">
+      <div class="result-label">Result</div>
+      <div class="result-value" id="resultValue"></div>
+      <div class="confidence" id="confidence"></div>
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+
+    <p class="footer">POST /detect-voice • AI-Generated Voice Detection API</p>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const fileInput = document.getElementById('fileInput');
+    const uploadZone = document.getElementById('uploadZone');
+    const fileName = document.getElementById('fileName');
+    const submitBtn = document.getElementById('submitBtn');
+    const result = document.getElementById('result');
+    const resultValue = document.getElementById('resultValue');
+    const confidence = document.getElementById('confidence');
+    const errorMsg = document.getElementById('errorMsg');
+
+    // Drag & drop
+    uploadZone.addEventListener('click', () => fileInput.click());
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        updateFileName();
+      }
+    });
+    fileInput.addEventListener('change', updateFileName);
+
+    function updateFileName() {
+      const file = fileInput.files[0];
+      fileName.textContent = file ? file.name : '';
+      submitBtn.disabled = !file;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const format = document.getElementById('format').value;
+      const file = fileInput.files[0];
+
+      if (!file) return;
+      if (!apiKey) {
+        showError('Please enter your API key');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Analyzing...';
+      result.classList.remove('show');
+
+      try {
+        const base64 = await fileToBase64(file);
+        const res = await fetch('/detect-voice', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            language: 'English',
+            audio_format: format,
+            audio_base64: base64,
+          }),
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          result.classList.remove('error');
+          result.classList.add('success', 'show');
+          resultValue.textContent = data.result === 'real' ? 'Real Voice' : 'AI-Generated';
+          resultValue.className = 'result-value ' + data.result;
+          confidence.textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+          errorMsg.textContent = '';
+        } else {
+          result.classList.remove('success');
+          result.classList.add('error', 'show');
+          resultValue.textContent = 'Error';
+          confidence.textContent = '';
+          errorMsg.textContent = data.message || 'Request failed';
+        }
+      } catch (err) {
+        result.classList.remove('success');
+        result.classList.add('error', 'show');
+        resultValue.textContent = 'Error';
+        confidence.textContent = '';
+        errorMsg.textContent = err.message || 'Network error. Is the server running?';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Detect Voice';
+      }
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = reader.result.split(',')[1];
+          resolve(base64 || reader.result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function showError(msg) {
+      result.classList.remove('success');
+      result.classList.add('error', 'show');
+      resultValue.textContent = 'Error';
+      confidence.textContent = '';
+      errorMsg.textContent = msg;
+    }
+  </script>
+</body>
+</html>
